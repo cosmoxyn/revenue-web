@@ -1,4 +1,5 @@
 import { authConfigured, safeNext } from "../../lib/auth";
+import PasswordInput from "../../lib/PasswordInput";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Log in · Cosmoxyn Revenue" };
@@ -17,7 +18,7 @@ export default async function Login({ searchParams }) {
         <form method="post" action="/api/login">
           <input type="hidden" name="next" value={next} />
           <label htmlFor="pw" className="small muted">Team password</label>
-          <input id="pw" name="password" type="password" autoComplete="current-password" required autoFocus />
+          <PasswordInput />
           <button type="submit">Log in</button>
           {sp.e === "1" && <p className="bad-text small">Wrong password. Try again.</p>}
           {sp.out === "1" && <p className="muted small">You are logged out.</p>}

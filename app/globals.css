@@ -114,6 +114,11 @@ button.link { border:0; background:none; padding:0; color:var(--link); text-deco
 .login form { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
 .login input { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
 .login button { background:var(--text); color:var(--bg); border-color:var(--text); padding:9px 12px; font-weight:600; }
+.login .pw-wrap { position:relative; display:flex; }
+.login .pw-wrap input { flex:1; padding-right:42px; }
+.login .pw-eye { position:absolute; right:4px; top:50%; transform:translateY(-50%); background:transparent; color:var(--muted, #777);
+  border:0; padding:6px 8px; font-weight:400; cursor:pointer; line-height:0; }
+.login .pw-eye:hover { color:var(--text); }
 /* smart labels + timeline */
 .lb { display:inline-block; padding:1px 9px; border-radius:12px; font-size:12.5px; font-weight:600; white-space:nowrap; }
 .lb.hot { background:var(--red); color:#fff; } .lb.potential { background:var(--okbg); color:var(--okfg); }
