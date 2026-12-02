@@ -21,5 +21,5 @@ export async function proxy(req) {
 }
 
 export const config = {
-  matcher: ["/((?!api/health|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!api/health|_next/static|_next/image|favicon.ico|apple-icon.png|robots.txt).*)"],
 };

@@ -1,75 +1,129 @@
 import { notFound } from "next/navigation";
 import { db } from "../../../lib/db";
 import { plat, day, when, Tier } from "../../../lib/fmt";
-import { Contacts, Facts, Back, enc, dec } from "../../../lib/ui";
-import { Label, Timeline } from "../../../lib/outreach";
+import { Facts, Back, Val, enc, dec } from "../../../lib/ui";
+import { Timeline } from "../../../lib/outreach";
+import { StageBadge, stageOf, ReachTable } from "../../../lib/stage";
 
 export const dynamic = "force-dynamic";
-const TIER = { A: "Strong lead — contact it first", B: "Good lead", C: "Possible lead — we have a clue, find the contact person" };
+const CONTACT = ["email", "phone", "linkedin", "contact_form", "person", "role", "website"];
+const VERDICT = { email: "Email", bid_only: "Bid only", linkedin_only: "LinkedIn only", whatsapp_only: "WhatsApp only",
+  hold: "On hold", drop: "Drop" };
+// Some saved quotes already carry their own quote marks.
+// '"text" (post, screening question 1)' -> ["text", "post, screening question 1"].
+function splitQ(q, src) {
+  const t = String(q || "").trim();
+  const m = t.match(/^["“](.*)["”]\s*\(([^)]*)\)$/s);
+  return m ? [m[1], src || m[2]] : [t.replace(/^["“”']+|["“”']+$/g, ""), src];
+}
+const offerText = (o) => (!o ? "" : /contract_engineer/.test(o) ? "Contract engineer" + (o.includes("(") ? " " + o.slice(o.indexOf("(")) : "")
+  : o === "project" ? "Project" : o);
 
 export default async function Lead({ params }) {
   const key = dec((await params).key);
   const d = await db();
   const [l, o] = await Promise.all([d.collection("leads").findOne({ _id: key }),
-    d.collection("outreach").findOne({ _id: key }, { projection: { label: 1, events: 1 } })]);
+    d.collection("outreach").findOne({ $or: [{ _id: key }, { lead_key: key }] }, { projection: { label: 1, events: 1 } })]);
   if (!l) notFound();
-  const found = { time: l.detail?.first_seen || l.found, kind: "found", detail: "" };
   const x = l.detail || {};
-  const tier = l.tier_override || l.tier;
-  const who = [l.industry, l.size, l.location].filter(Boolean).join(" · ");
+  const r = l.research || null;
+  const s = stageOf(l);
   const posts = x.post_list || [];
+  const postUrl = r?.post_url || posts.find((p) => p.url)?.url || "";
+  const contactEv = (x.evidence || []).filter((e) => CONTACT.includes(e.field));
+  const otherEv = (x.evidence || []).filter((e) => !CONTACT.includes(e.field));
+  const found = { time: x.first_seen ? x.first_seen.replace(" ", "T") + "Z" : l.found, kind: "found", detail: "" };
+  const events = o?.events?.length ? o.events : [found];
+  const wants = r?.wants || [];
   return (
     <div className="detail">
       <Back to="/leads" label="Leads" />
       <div className="eyebrow">
-        <Tier t={tier} /><span>{TIER[tier] || "Not a lead"}</span>
-        {l.tier_override && <span>· tier changed by a person</span>}
-        <span>· Quality <b>{l.quality ?? "–"}</b>/100</span>
-        <span>· Status: {x.status || l.status || "new"}</span>
+        <StageBadge s={s} />
+        <span>{(l.platforms || []).map(plat).join(", ")}</span>
+        {l.location && <span>· {l.location}</span>}
+        <span>· Found {day(x.first_seen || l.found)}</span>
       </div>
       <h1>{l.name}</h1>
       {l.domain && <div className="muted">{l.domain}</div>}
-      <p style={{ margin: "6px 0 0" }}><Label l={o?.label} why /></p>
-      {l.needs_human ? <p className="note warn"><b>⚠️ Human check needed.</b> {l.needs_human}</p>
-        : l.match_state === "not_sure" ? <p className="note">🔎 Research next: we are not sure this contact is the same company as the poster.</p> : null}
+
+      <div className="actions">
+        {postUrl ? <a className="btn primary" href={postUrl} target="_blank" rel="noreferrer">View post ↗</a>
+          : <span className="btn" aria-disabled="true" style={{ opacity: 0.6 }}>No post link</span>}
+        {l.domain && <a className="btn" href={`https://${l.domain}`} target="_blank" rel="noreferrer">Website ↗</a>}
+        {o && <a className="btn" href={`/outreach/${enc(o._id)}`}>Open in Outreach</a>}
+      </div>
+
+      {s === "dropped" && <p className="note warn"><b>Dropped.</b> {l.stage_reason}</p>}
+      {s === "hold" && <p className="note"><b>On hold — a person must check.</b> {l.stage_reason}</p>}
+      {s === "bid_only" && <p className="note info"><b>Bid only.</b> {l.stage_reason}</p>}
+      {s === "not_researched" && <p className="note info"><b>Not researched yet.</b> Pipeline state: {l.pipeline_state || "—"}</p>}
 
       <section className="card"><table className="kv"><tbody>
-        <tr><td>Who</td><td><b>{l.name}</b>{who && <div className="muted small">{who}</div>}</td></tr>
+        <tr><td>Stage</td><td><StageBadge s={s} /> <span className="small">{["real", "contacted", "replied", "bounced"].includes(s) ? l.stage_reason : ""}</span></td></tr>
         <tr><td>What they need</td><td>{l.need || "—"}</td></tr>
-        <tr><td>Why it fits us</td><td>{(x.why || []).length ? [].concat(x.why).map((w, i) => <div key={i}><span className="pos">+</span> {typeof w === "object" ? JSON.stringify(w) : w}</div>) : "—"}</td></tr>
-        <tr><td>How to reach them</td><td><Contacts list={l.contact} /></td></tr>
-        <tr><td>Quality and why</td><td><b>{l.quality ?? "–"}/100</b> <span className="muted small">· fit {l.fit ?? "–"}/10 · reach {l.reach ?? "–"}/10</span>
-          {x.quality_notes && <div className="muted small">{x.quality_notes}</div>}
-          {x.reach_points && <div className="muted small desc">{x.reach_points}</div>}</td></tr>
-        <tr><td>Discord / sent</td><td>{l.needs_human ? <span className="tag mid">Held for a check (not sent)</span> : l.sent ? <span className="tag ok">Sent to Discord {when(l.sent)}</span> : <span className="tag low">Not sent to Discord</span>}</td></tr>
-        <tr><td>Platforms</td><td>{(l.platforms || []).map(plat).join(", ")} · {l.posts} post{l.posts === 1 ? "" : "s"} · first found {day(l.found)}</td></tr>
+        <tr><td>Offer type</td><td>{offerText(r?.offer) || <span className="muted">Not set</span>}</td></tr>
+        <tr><td>Next step</td><td><b>{l.next_step || "—"}</b>{l.next_at && <span className="muted small"> · follow-up date {when(l.next_at)}</span>}</td></tr>
+        {r?.timezone && <tr><td>Their time zone</td><td className="small">{r.timezone}</td></tr>}
       </tbody></table></section>
 
-      <h2>Timeline {o && <a className="small" href={`/outreach/${enc(key)}`}>open in Outreach →</a>}</h2>
-      <section className="card"><Timeline events={o?.events?.length ? o.events : [found]} label={o?.label} /></section>
-
-      {(x.research_checklist || []).length > 0 && <>
-        <h2>Research checklist — {x.research_status === "complete" ? "all steps done" : x.research_status}</h2>
-        <section className="card"><table className="pts"><tbody>{x.research_checklist.map((r, i) => (
-          <tr key={i}><td>{r.status === "done" ? "✅" : r.status === "not_possible" ? "➖" : "❌"}</td>
-            <td style={{ minWidth: 180 }}><b>{r.step}. {r.name}</b></td><td className="muted">{r.result || "Not done"}</td></tr>))}</tbody></table>
-          <p className="muted small">✅ done · ➖ not possible (reason shown) · ❌ missing.</p></section>
-      </>}
-
-      <h2>Facts and proof ({x.evidence?.length || 0})</h2>
+      <h2>What they asked <span className="muted small">(their own words)</span></h2>
       <section className="card">
-        <p className="muted small">Confidence: <span className="cf high">high</span> <span className="cf medium">medium</span> <span className="cf low">low</span>. Only high and medium facts that pass the code check count for reach. To confirm or fix a fact, use the app on the Mac.</p>
-        <Facts ev={x.evidence} />
+        {wants.length ? wants.map((w, i) => { const [q, src] = splitQ(w.quote, w.source);
+          return <blockquote className="q" key={i}>“{q}”{src && <span className="src">Source: {src}</span>}</blockquote>; })
+          : <p className="muted" style={{ margin: 0 }}>{r ? "The research did not save quotes." : "No quotes saved for this lead."} Summary: {l.need || "—"}</p>}
       </section>
 
+      <h2>Reach-out</h2>
+      <section className="card"><ReachTable rows={l.outbound} next={l.next_step} nextAt={l.next_at} /></section>
+
+      <h2>Research verdict</h2>
+      <section className="card">
+        {r ? <table className="kv"><tbody>
+          <tr><td>Verdict</td><td><b>{VERDICT[r.verdict] || r.verdict || "—"}</b>{r.approved && <span className="tag ok" style={{ marginLeft: 8 }}>Email approved by the owner</span>}</td></tr>
+          <tr><td>Reason</td><td>{r.reason || "—"}</td></tr>
+          {r.dead_quote && <tr><td>Their words (stop)</td><td><blockquote className="q">“{r.dead_quote}”</blockquote></td></tr>}
+          {r.same_company && <tr><td>Same company proof</td><td className="small">{r.same_company}</td></tr>}
+          {(r.person || r.to) && <tr><td>Contact chosen</td><td>{r.person && <div>{r.person}</div>}{r.to && <div><Val field={r.to.includes("@") ? "email" : ""} value={r.to} /> {r.to_type && <span className="muted small">({r.to_type})</span>}</div>}</td></tr>}
+          <tr><td>Checked</td><td className="muted small">{r.file ? `Research file ${r.file}` : ""}{r.applied_at ? ` · copied ${r.applied_at} UTC` : ""}</td></tr>
+        </tbody></table> : <p className="muted" style={{ margin: 0 }}>{o ? "No research file from 2 Dec. This lead came from the 1 Dec outreach list (checked by hand before sending)."
+          : "Not researched yet."} Pipeline state: {l.pipeline_state || "—"}</p>}
+      </section>
+
+      <h2>Contacts and their sources ({contactEv.length})</h2>
+      <section className="card">
+        {contactEv.length ? <Facts ev={contactEv} /> : <p className="muted" style={{ margin: 0 }}>No contact facts saved by the pipeline.</p>}
+      </section>
+
+      <h2>Timeline</h2>
+      <section className="card"><Timeline events={events} label={o?.label} /></section>
+
       <h2>Posts from this company ({posts.length})</h2>
-      <section className="card">{posts.map((p) => (
+      <section className="card">{posts.length ? posts.map((p) => (
         <div className="fgroup" key={p.job_id}>
-          <a className="t" style={{ color: "var(--text)", fontWeight: 600 }} href={`/posts/${enc(p.job_id)}`}>{p.title || "(no title)"}</a>{" "}
-          <span className="small"><span className={`pl ${p.platform}`}>{p.platform_text || plat(p.platform)}</span> <span className="muted">· {day(p.posted)}</span></span>{" "}
-          {p.url && <a className="small" href={p.url} target="_blank" rel="noreferrer">open the post ↗</a>}
-          {p.summary && <div className="small">{p.summary}</div>}
-        </div>))}</section>
+          <a className="t" style={{ color: "var(--text)", fontWeight: 600 }} href={`/posts/${enc(p.job_id)}`}>{p.title || "(no title)"}</a>
+          <div className="small row"><span className={`pl ${p.platform}`}>{p.platform_text || plat(p.platform)}</span><span className="muted">Posted {day(p.posted) || "–"}</span>
+            {p.url && <a href={p.url} target="_blank" rel="noreferrer">View post ↗</a>}</div>
+          {p.summary && <div className="small muted">{p.summary}</div>}
+        </div>)) : <p className="muted" style={{ margin: 0 }}>No post saved.</p>}</section>
+
+      <details className="sec">
+        <summary>Pipeline details: tier, quality, other facts, research checklist, Discord</summary>
+        <table className="kv"><tbody>
+          <tr><td>Tier</td><td><Tier t={l.tier_override || l.tier} />{l.tier_override && <span className="muted small"> (changed by a person)</span>}</td></tr>
+          <tr><td>Quality</td><td>{l.quality ?? "–"}/100 <span className="muted small">· fit {l.fit ?? "–"}/10 · reach {l.reach ?? "–"}/10</span>
+            {x.quality_notes && <div className="muted small">{x.quality_notes}</div>}</td></tr>
+          <tr><td>Why it fits us</td><td className="small">{[].concat(x.why || []).map((w, i) => <div key={i}><span className="pos">+</span> {typeof w === "object" ? JSON.stringify(w) : w}</div>)}</td></tr>
+          <tr><td>Pipeline state</td><td className="small">{l.pipeline_state || "—"}</td></tr>
+          <tr><td className="c-muted">Discord</td><td className="c-muted">{l.sent ? `Sent to Discord ${when(l.sent)}` : "Not sent to Discord"}</td></tr>
+        </tbody></table>
+        {(x.research_checklist || []).length > 0 && <>
+          <h3 className="small-h" style={{ marginTop: 12 }}>Research checklist — {x.research_status === "complete" ? "all steps done" : x.research_status}</h3>
+          <table className="pts"><tbody>{x.research_checklist.map((c, i) => (
+            <tr key={i}><td>{c.status === "done" ? "✅" : c.status === "not_possible" ? "➖" : "❌"}</td>
+              <td><b>{c.step}. {c.name}</b><div className="muted small">{c.result || "Not done"}</div></td></tr>))}</tbody></table></>}
+        {otherEv.length > 0 && <><h3 className="small-h" style={{ marginTop: 12 }}>Other facts ({otherEv.length})</h3><Facts ev={otherEv} /></>}
+      </details>
     </div>
   );
 }

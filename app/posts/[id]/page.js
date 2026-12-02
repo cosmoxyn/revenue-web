@@ -34,18 +34,21 @@ export default async function Post({ params }) {
       </div>
       <h1>{p.title}</h1>
       <div className="meta">{meta.map((m, i) => <span key={i}>{i ? "  ·  " : ""}{i === 0 && p.budget ? <b>{m}</b> : m}</span>)}</div>
-      {x.url && <p><a className="btn" href={x.url} target="_blank" rel="noreferrer">Open the post on {plat(p.platform)} ↗</a></p>}
+      <div className="actions">{(x.url || p.url) && <a className="btn primary" href={x.url || p.url} target="_blank" rel="noreferrer">View post on {plat(p.platform)} ↗</a>}
+        {p.is_lead && p.company_key && <a className="btn" href={`/leads/${enc(p.company_key)}`}>Open the lead</a>}</div>
 
       <section className="card"><table className="kv"><tbody>
         <tr><td>Result</td><td><span className={`tag st-${p.stage}`}>{p.stage_text || "—"}</span></td></tr>
         {p.company && <tr><td>Company</td><td>{p.is_lead ? <a href={`/leads/${enc(p.company_key)}`}>{p.company} — open the lead →</a> : p.company}
           {lead && <> <Tier t={lead.tier_override || lead.tier} /></>}</td></tr>}
-        <tr><td>Discord / sent</td><td className={lead?.needs_human ? "warn" : ""}>{status}</td></tr>
+        
         {p.summary && <tr><td>What they need</td><td>{p.summary}</td></tr>}
         <tr><td>Budget</td><td>{p.budget || "—"}</td></tr>
         <tr><td>Client on {plat(p.platform)}</td><td>{clientLine || "—"}</td></tr>
         {[x.service, x.industry, x.problem_types].some(known) && <tr><td>Kind of work</td><td>{[x.service, x.industry, x.problem_types].filter(known).map((v) => txt(v).replace(/_/g, " ")).join(" · ")}</td></tr>}
         {x.skills && <tr><td>Skills</td><td className="small">{txt(x.skills)}</td></tr>}
+        {lead?.stage && <tr><td>Lead stage</td><td><span className={`stg ${lead.stage}`}>{lead.stage_text}</span></td></tr>}
+        <tr><td className="c-muted">Discord</td><td className="c-muted">{status}</td></tr>
       </tbody></table></section>
 
       {x.reject_reason && <p className="note warn">Dropped: {x.reject_reason}</p>}

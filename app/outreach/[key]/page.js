@@ -4,6 +4,8 @@ import { Tier, txt } from "../../../lib/fmt";
 import MailFrame from "../../../lib/MailFrame";
 import { Back, Val, Linky, dec, href, short } from "../../../lib/ui";
 import { outreachLocked, Locked, channels, route, personText, EmailStatus, mailHtml, LiTag, istTime, CaseStudy, Label, Timeline } from "../../../lib/outreach";
+import { StageBadge, ReachTable } from "../../../lib/stage";
+import { enc } from "../../../lib/ui";
 
 export const dynamic = "force-dynamic";
 const ist = istTime;
@@ -17,12 +19,16 @@ export default async function OutreachLead({ params }) {
   return (
     <div className="detail">
       <Back to="/outreach" label="Outreach" />
-      <div className="eyebrow"><Tier t={o.tier} /><span>{channels(o).join(" · ")}</span><span>· Email: <EmailStatus o={o} /></span>{o.linkedin?.length > 0 && <span>· LinkedIn: <LiTag state={o.linkedin_state} /></span>}</div>
+      <div className="eyebrow">{o.stage && <StageBadge s={o.stage} />}<span>{channels(o).join(" · ")}</span><span>· Email: <EmailStatus o={o} /></span>{o.linkedin?.length > 0 && <span>· LinkedIn: <LiTag state={o.linkedin_state} /></span>}</div>
       <h1>{o.company}</h1>
       <p style={{ margin: "4px 0 0" }}><Label l={o.label} why /></p>
+      {o.lead_key && <div className="actions"><a className="btn" href={`/leads/${enc(o.lead_key)}`}>Open the lead (post, research, contacts)</a></div>}
       {o.hold && <p className="note warn"><b>Held:</b> {o.hold}</p>}
 
-      <h2>Timeline ({(o.events || []).length})</h2>
+      <h2>Messages</h2>
+      <section className="card"><ReachTable rows={o.outbound} next={o.next_step || o.label?.next} nextAt={o.next_at || o.label?.next_at} /></section>
+
+      <h2>Timeline <span className="muted small">({(o.events || []).length})</span></h2>
       <section className="card"><Timeline events={o.events} label={o.label} /></section>
 
       <section className="card"><table className="kv"><tbody>
@@ -35,8 +41,8 @@ export default async function OutreachLead({ params }) {
         {o.flags?.length > 0 && <tr><td>Notes and flags</td><td className="small">{o.flags.map((f, i) => <div key={i}>• <Linky text={txt(f)} /></div>)}</td></tr>}
       </tbody></table></section>
 
-      <h2>Mail history ({o.sent?.length || 0})</h2>
-      <div className="wrap">{o.sent?.length ? <table style={{ minWidth: 520 }}><thead><tr><th>When</th><th>Type</th><th>To</th><th>Subject</th><th>Result</th></tr></thead>
+      <h2>Mail log <span className="muted small">({o.sent?.length || 0} rows, as written by the send script)</span></h2>
+      <div className="tbl short">{o.sent?.length ? <table className="list"><thead><tr><th>When</th><th>Type</th><th>To</th><th>Subject</th><th>Result</th></tr></thead>
         <tbody>{o.sent.map((s, i) => <tr key={i}><td className="small nowrap">{ist(s.time)}</td><td className="small">{s.kind === "reply" ? "Reply" : "First mail"}</td><td className="small">{s.to}{s.to_type && <span className="muted"> ({s.to_type})</span>}</td><td className="small">{s.subject}</td>
           <td className="small">{s.result === "sent" ? <span className="tag ok">sent</span> : <span className="tag bad" title={s.result}>{String(s.result).slice(0, 60)}</span>}</td></tr>)}</tbody></table>
         : <p className="muted" style={{ padding: "8px 12px", margin: 0 }}>No mail sent to this lead yet.</p>}</div>
@@ -51,8 +57,8 @@ export default async function OutreachLead({ params }) {
         </section>
       </>}
 
-      <h2>LinkedIn history ({o.linkedin?.length || 0})</h2>
-      <div className="wrap">{o.linkedin?.length ? <table style={{ minWidth: 520 }}><thead><tr><th>When</th><th>Person</th><th>Status</th><th>Note</th><th>Account</th></tr></thead>
+      <h2>LinkedIn log <span className="muted small">({o.linkedin?.length || 0})</span></h2>
+      <div className="tbl short">{o.linkedin?.length ? <table className="list"><thead><tr><th>When</th><th>Person</th><th>Status</th><th>Note</th><th>Account</th></tr></thead>
         <tbody>{o.linkedin.map((r, i) => <tr key={i}><td className="small nowrap">{ist(r.time)}</td><td className="small">{r.person}</td>
           <td><LiTag state={r.state} /></td><td className="small muted">{r.result}</td><td className="small muted">{r.account}</td></tr>)}</tbody></table>
         : <p className="muted" style={{ padding: "8px 12px", margin: 0 }}>No LinkedIn action logged for this lead yet.</p>}</div>
