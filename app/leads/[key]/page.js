@@ -36,17 +36,23 @@ export default async function Lead({ params }) {
   const found = { time: x.first_seen ? x.first_seen.replace(" ", "T") + "Z" : l.found, kind: "found", detail: "" };
   const events = o?.events?.length ? o.events : [found];
   const wants = r?.wants || [];
+  // Budget lives on the posts: first post with a budget.
+  const ids = posts.map((p) => p.job_id).filter(Boolean);
+  const budgets = ids.length ? await d.collection("posts").find({ _id: { $in: ids } }, { projection: { budget: 1 } }).toArray() : [];
+  const budget = ids.map((id) => budgets.find((b) => b._id === id)?.budget).find(Boolean) || "";
+  const platforms = (l.platforms || []).map(plat).join(", ");
   return (
     <div className="detail">
       <Back to="/leads" label="Leads" />
-      <div className="eyebrow">
-        <StageBadge s={s} />
-        <span>{(l.platforms || []).map(plat).join(", ")}</span>
-        {l.location && <span>· {l.location}</span>}
-        <span>· Found {day(x.first_seen || l.found)}</span>
-      </div>
+      <div className="eyebrow"><StageBadge s={s} />{l.domain && <span>{l.domain}</span>}</div>
       <h1>{l.name}</h1>
-      {l.domain && <div className="muted">{l.domain}</div>}
+      <ul className="facts-row">
+        <li><span className="k">Budget</span><span className="v">{budget || <span className="muted">Not given</span>}</span></li>
+        <li><span className="k">Platform</span><span className="v">{platforms || "–"}</span></li>
+        {l.location && <li><span className="k">Location</span><span className="v">{l.location}</span></li>}
+        <li><span className="k">Found</span><span className="v">{day(x.first_seen || l.found) || "–"}</span></li>
+        {r?.timezone && <li><span className="k">Their time zone</span><span className="v">{r.timezone}</span></li>}
+      </ul>
 
       <div className="actions">
         {postUrl ? <a className="btn primary" href={postUrl} target="_blank" rel="noreferrer">View post ↗</a>
@@ -60,20 +66,11 @@ export default async function Lead({ params }) {
       {s === "bid_only" && <p className="note info"><b>Bid only.</b> {l.stage_reason}</p>}
       {s === "not_researched" && <p className="note info"><b>Not researched yet.</b> Pipeline state: {l.pipeline_state || "—"}</p>}
 
-      <section className="card"><table className="kv"><tbody>
-        <tr><td>Stage</td><td><StageBadge s={s} /> <span className="small">{["real", "contacted", "replied", "bounced"].includes(s) ? l.stage_reason : ""}</span></td></tr>
+      <section className="card" style={{ marginTop: 16 }}><table className="kv"><tbody>
         <tr><td>What they need</td><td>{l.need || "—"}</td></tr>
-        <tr><td>Offer type</td><td>{offerText(r?.offer) || <span className="muted">Not set</span>}</td></tr>
         <tr><td>Next step</td><td><b>{l.next_step || "—"}</b>{l.next_at && <span className="muted small"> · follow-up date {when(l.next_at)}</span>}</td></tr>
-        {r?.timezone && <tr><td>Their time zone</td><td className="small">{r.timezone}</td></tr>}
+        {["real", "contacted", "replied", "bounced"].includes(s) && l.stage_reason && <tr><td>Stage note</td><td className="small">{l.stage_reason}</td></tr>}
       </tbody></table></section>
-
-      <h2>What they asked <span className="muted small">(their own words)</span></h2>
-      <section className="card">
-        {wants.length ? wants.map((w, i) => { const [q, src] = splitQ(w.quote, w.source);
-          return <blockquote className="q" key={i}>“{q}”{src && <span className="src">Source: {src}</span>}</blockquote>; })
-          : <p className="muted" style={{ margin: 0 }}>{r ? "The research did not save quotes." : "No quotes saved for this lead."} Summary: {l.need || "—"}</p>}
-      </section>
 
       <h2>Reach-out</h2>
       <section className="card"><ReachTable rows={l.outbound} replies={l.inbound || o?.inbound} next={l.next_step} nextAt={l.next_at} /></section>
@@ -82,11 +79,17 @@ export default async function Lead({ params }) {
         <section className="card"><FollowUps items={o.followups} /></section>
       </>}
 
-      <h2>Research verdict</h2>
+      <h2>Research</h2>
       <section className="card">
+        <div className="sec-h">What they asked (their own words)</div>
+        {wants.length ? wants.map((w, i) => { const [q, src] = splitQ(w.quote, w.source);
+          return <blockquote className="q" key={i}>“{q}”{src && <span className="src">Source: {src}</span>}</blockquote>; })
+          : <p className="muted" style={{ margin: 0 }}>{r ? "The research did not save quotes." : "No quotes saved for this lead."} Summary: {l.need || "—"}</p>}
+        <div className="sec-h">Verdict</div>
         {r ? <table className="kv"><tbody>
           <tr><td>Verdict</td><td><b>{VERDICT[r.verdict] || r.verdict || "—"}</b>{r.approved && <span className="tag ok" style={{ marginLeft: 8 }}>Email approved by the owner</span>}</td></tr>
           <tr><td>Reason</td><td>{r.reason || "—"}</td></tr>
+          <tr><td>Offer type</td><td>{offerText(r.offer) || <span className="muted">Not set</span>}</td></tr>
           {r.dead_quote && <tr><td>Their words (stop)</td><td><blockquote className="q">“{r.dead_quote}”</blockquote></td></tr>}
           {r.same_company && <tr><td>Same company proof</td><td className="small">{r.same_company}</td></tr>}
           {(r.person || r.to) && <tr><td>Contact chosen</td><td>{r.person && <div>{r.person}</div>}{r.to && <div><Val field={r.to.includes("@") ? "email" : ""} value={r.to} /> {r.to_type && <span className="muted small">({r.to_type})</span>}</div>}</td></tr>}
@@ -95,7 +98,7 @@ export default async function Lead({ params }) {
           : "Not researched yet."} Pipeline state: {l.pipeline_state || "—"}</p>}
       </section>
 
-      <h2>Contacts and their sources ({contactEv.length})</h2>
+      <h2>Contacts <span className="muted small">({contactEv.length}, with their sources)</span></h2>
       <section className="card">
         {contactEv.length ? <Facts ev={contactEv} /> : <p className="muted" style={{ margin: 0 }}>No contact facts saved by the pipeline.</p>}
       </section>
@@ -103,10 +106,10 @@ export default async function Lead({ params }) {
       <h2>Timeline</h2>
       <section className="card"><Timeline events={events} label={o?.label} /></section>
 
-      <h2>Posts from this company ({posts.length})</h2>
+      <h2>Posts <span className="muted small">({posts.length} from this company)</span></h2>
       <section className="card">{posts.length ? posts.map((p) => (
         <div className="fgroup" key={p.job_id}>
-          <a className="t" style={{ color: "var(--text)", fontWeight: 600 }} href={`/posts/${enc(p.job_id)}`}>{p.title || "(no title)"}</a>
+          <a className="t" href={`/posts/${enc(p.job_id)}`}>{p.title || "(no title)"}</a>
           <div className="small row"><span className={`pl ${p.platform}`}>{p.platform_text || plat(p.platform)}</span><span className="muted">Posted {day(p.posted) || "–"}</span>
             {p.url && <a href={p.url} target="_blank" rel="noreferrer">View post ↗</a>}</div>
           {p.summary && <div className="small muted">{p.summary}</div>}

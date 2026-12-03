@@ -11,6 +11,7 @@ export default async function Login({ searchParams }) {
   return (
     <div className="login">
       <h1>Log in</h1>
+      <p className="lead">Cosmoxyn Revenue team pages</p>
       {!on || sp.e === "off" ? (
         <p className="note warn">The site is locked. The login is not set up yet: the owner must set SITE_PASSWORD and
           SESSION_SECRET for this site.</p>

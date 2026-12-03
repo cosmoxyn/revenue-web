@@ -52,14 +52,14 @@ export default async function Outreach({ searchParams }) {
       <div className="tiles">
         <a className="tile" href="?show=email"><div className="lab"><span className="dot contacted" />Emails sent</div><div className="n">{n((r) => r.channel === "email" && r.kind !== "scheduled")}</div>
           <div className="sub">to {docs.filter((o) => o.emailed).length} leads</div></a>
-        <a className={`tile ${f === "scheduled" ? "on" : ""}`} href="?show=scheduled"><div className="lab"><span className="dot hold" />Scheduled</div><div className="n">{sched.length}</div>
+        <a className={`tile ${f === "scheduled" ? "on" : ""}`} href="?show=scheduled"><div className="lab"><span className="dot scheduled" />Scheduled</div><div className="n">{sched.length}</div>
           <div className="sub">approved, not sent yet</div></a>
         <a className={`tile ${f === "replied" ? "on" : ""}`} href="?show=replied"><div className="lab"><span className="dot replied" />Replies received</div><div className="n">{ev("reply_in")}</div></a>
         <a className={`tile ${f === "bounced" ? "on" : ""}`} href="?show=bounced"><div className="lab"><span className="dot bounced" />Bounced</div><div className="n">{ev("bounce")}</div></a>
         <div className="tile"><div className="lab">Auto-replies</div><div className="n">{ev("auto_reply")}</div></div>
         <a className={`tile ${f === "linkedin" ? "on" : ""}`} href="?show=linkedin"><div className="lab">LinkedIn invites</div><div className="n">{n((r) => r.kind === "li_invite")}</div>
           <div className="sub">{n((r) => r.status === "accepted")} accepted</div></a>
-        <a className={`tile ${f === "followup" ? "on" : ""}`} href="?show=followup"><div className="lab">Follow-up due</div><div className="n">{docs.filter((o) => o.label?.code === "followup_due").length}</div></a>
+        <a className={`tile ${f === "followup" ? "on" : ""}`} href="?show=followup"><div className="lab"><span className="dot followup" />Follow-up due</div><div className="n">{docs.filter((o) => o.label?.code === "followup_due").length}</div></a>
         <a className={`tile ${f === "fu" ? "on" : ""}`} href="?show=fu"><div className="lab"><span className="dot hold" />Follow-ups</div><div className="n">{fn("wait")}</div>
           <div className="sub">wait for yes · {fn("sched")} scheduled · {fn("sent")} sent</div></a>
       </div>

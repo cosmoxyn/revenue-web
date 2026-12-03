@@ -9,8 +9,8 @@ export default async function Bids() {
   const rows = await (await db()).collection("bids").find({}).sort({ found: -1 }).toArray();
   return (
     <>
-      <h1>Bid picks <span className="count">({rows.length})</span></h1>
-      <p className="intro">Good projects without a contact: the team bids on the platform. Click a row to see the full post.</p>
+      <h1>Bids <span className="count">({rows.length})</span></h1>
+      <p className="intro">Bid picks: good projects without a contact: the team bids on the platform. Click a row to see the full post.</p>
       <div className="tbl"><table className="list"><thead><tr><th>Fit</th><th>Project</th><th>Why it fits us</th><th>Budget</th><th>Platform</th><th>Posted</th></tr></thead>
         <tbody>{rows.map((b) => (
           <RowLink key={b._id} href={`/posts/${enc(b._id)}`}>

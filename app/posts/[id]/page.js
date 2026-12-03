@@ -25,7 +25,7 @@ export default async function Post({ params }) {
   else if (p.bid_pick) status = p.bid_sent ? "Bid pick · sent to Discord" : "Bid pick · not sent yet";
   return (
     <div className="detail">
-      <Back to="/posts" label="All posts" />
+      <Back to="/posts" label="Posts" />
       <div className="eyebrow">
         <span className={`pl ${p.platform}`}>{plat(p.platform).toUpperCase()} POST</span>
         <span>· Fit with our work {p.fit || "–"}/10</span>

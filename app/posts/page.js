@@ -22,8 +22,8 @@ export default async function Posts({ searchParams }) {
       {page < pages ? <a href={link(page + 1)}>Older →</a> : <span className="muted">Older →</span>}</p>);
   return (
     <>
-      <h1>All posts kept <span className="count">({total})</span></h1>
-      <p className="intro">Every post the pipeline kept, newest first, 100 per page. Click a row to see the full post text, client facts and scores.</p>
+      <h1>Posts <span className="count">({total})</span></h1>
+      <p className="intro">All posts the pipeline kept, newest first, 100 per page. Click a row to see the full post text, client facts and scores.</p>
       <Filters cur={p ? `platform=${p}` : "all"} items={[["all", "All"], ...plats.filter(Boolean).sort().map((x) => [`platform=${x}`, plat(x)])]} />
       <Pager />
       <div className="tbl"><table className="list"><thead><tr><th>Post</th><th>Budget</th><th>Platform</th><th>Posted</th><th>Stage</th><th>New score <span className="pill">test</span></th></tr></thead>

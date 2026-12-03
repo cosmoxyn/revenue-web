@@ -21,26 +21,16 @@ export default async function Leads({ searchParams }) {
   const title = pick === "all" ? "All rows" : pick === "active" ? "Real + Contacted + Replied" : STAGES.find(([c]) => c === pick)[1];
   return (
     <>
-      <h1>Leads</h1>
-      <p className="intro">Each lead has one stage from today&apos;s research and what we sent. A real lead passed the research and has a proven contact.
-        Click a tile to filter. Click a row to open the lead.</p>
-      <div className="tiles">
-        <a className={`tile hero ${pick === "active" ? "on" : ""}`} href="?">
-          <div className="lab">Real leads</div>
-          <div className="n">{active}</div>
-          <div className="sub">{count.real} not contacted yet · {count.contacted} contacted · {count.replied} replied</div>
-        </a>
+      <div className="pagehead"><div><h1>Leads</h1>
+        <p className="intro">One stage per lead. A real lead passed the research and has a proven contact. Click a row to open the lead.</p></div></div>
+      <nav className="seg" aria-label="Filter by stage">
+        <a className={pick === "active" ? "on" : ""} href="?" title="Real lead + Contacted + Replied"><span className="dot accent" />Real leads <span className="c">{active}</span></a>
         {STAGES.map(([c, t, help]) => (
-          <a key={c} className={`tile ${pick === c ? "on" : ""}`} href={`?stage=${c}`} title={help}>
-            <div className="lab"><span className={`dot ${c}`} />{t}</div>
-            <div className="n">{count[c]}</div>
-          </a>
+          <a key={c} className={pick === c ? "on" : ""} href={`?stage=${c}`} title={help}><span className={`dot ${c}`} />{t} <span className="c">{count[c]}</span></a>
         ))}
-        <a className={`tile ${pick === "all" ? "on" : ""}`} href="?stage=all" title="Every row the pipeline kept">
-          <div className="lab">All rows</div><div className="n">{all.length}</div>
-        </a>
-      </div>
-      <h2>{title} <span className="muted small">({rows.length})</span></h2>
+        <a className={pick === "all" ? "on" : ""} href="?stage=all" title="Every row the pipeline kept">All rows <span className="c">{all.length}</span></a>
+      </nav>
+      <h2 style={{ marginTop: 0 }}>{title} <span className="muted small">({rows.length})</span></h2>
       {rows.length === 0 ? <p className="muted">No lead in this stage.</p> : (
         <div className="tbl"><table className="list"><thead><tr><th>Stage</th><th>Company</th><th>What they need</th><th>Reach-out</th><th>Found</th><th className="c-muted">Discord</th></tr></thead>
           <tbody>{rows.map((l) => {
@@ -60,7 +50,7 @@ export default async function Leads({ searchParams }) {
                   : <span className="muted">{s === "real" ? "Not contacted yet" : "–"}</span>}
                   {l.next_step && s !== "dropped" && <div className="muted tiny-text clamp1" title={l.next_step}>Next: {l.next_step}</div>}</td>
                 <td className="tiny small nowrap" data-l="Found">{day(l.first_seen || l.found)}</td>
-                <td className="tiny c-muted nowrap" data-l="Discord">{l.sent ? day(l.sent) : "–"}</td>
+                <td className="tiny c-muted nowrap m-hide" data-l="Discord">{l.sent ? day(l.sent) : "–"}</td>
               </RowLink>);
           })}</tbody></table></div>)}
       <p className="scrollhint">The table scrolls inside its box. The header row stays on top.</p>
