@@ -15,6 +15,7 @@ function Stat({ href, label, n, sub, dot, attn }) {
       <span className="lab">{dot && <span className={`dot ${dot}`} />}{label}</span>
       <span className="n">{n}</span>
       {sub && <span className="sub">{sub}</span>}
+      <span className="go">Open →</span>
     </a>
   );
 }
@@ -27,9 +28,14 @@ export default async function Home() {
     d.collection("outreach").find({}, { projection: { outbound: 1, events: 1, company: 1, label: 1, email_status: 1, "followups.status": 1 } }).toArray(),
     d.collection("bids").countDocuments({}),
     d.collection("posts").countDocuments({}),
-    d.collection("posts").aggregate([{ $group: { _id: "$platform", n: { $sum: 1 }, leads: { $sum: { $cond: ["$is_lead", 1, 0] } } } }, { $sort: { n: -1 } }]).toArray(),
+    d.collection("posts").aggregate([{ $group: { _id: "$platform", n: { $sum: 1 } } }, { $sort: { n: -1 } }]).toArray(),
     d.collection("posts").find({ v2_score: { $ne: null } }, { projection: { detail: 0 } }).sort({ v2_score: -1 }).limit(5).toArray(),
   ]);
+  // Real leads per platform = the same count as the Leads page (Real lead + Contacted + Replied), not "posts marked lead".
+  const leadPlat = await d.collection("leads").aggregate([{ $match: { stage: { $in: ACTIVE } } }, { $unwind: "$platforms" },
+    { $group: { _id: "$platforms", n: { $sum: 1 } } }]).toArray();
+  const leadsOf = (p) => leadPlat.find((x) => x._id === p)?.n || 0;
+  const autoNames = [...new Set(out.filter((o) => (o.events || []).some((e) => e.kind === "auto_reply")).map((o) => o.company))];
   const count = Object.fromEntries(STAGES.map(([c]) => [c, byStage.find((x) => x._id === c)?.n || 0]));
   const rows = byStage.reduce((a, x) => a + x.n, 0);
   const active = ACTIVE.reduce((a, c) => a + count[c], 0);
@@ -68,6 +74,7 @@ export default async function Home() {
         <Stat href="/outreach?show=fu" label="Needs owner yes" n={fuWait} dot="hold" sub="follow-up drafts" attn />
         <Stat href="/outreach?show=scheduled" label="Scheduled sends" n={sched.length} dot="scheduled" sub={sched[0] ? `next ${when(sched[0].time)}` : "nothing waiting"} />
         <Stat href="/outreach?show=replied" label="Replies" n={ev("reply_in")} dot="replied" sub={`${emailsSent} emails sent`} attn />
+        <Stat href="/outreach?show=auto" label="Auto-replies" n={ev("auto_reply")} dot="dropped" sub={autoNames.join(", ") || "none"} />
         <Stat href="/outreach?show=bounced" label="Bounces" n={ev("bounce")} dot="bounced" sub="mail did not arrive" />
         <Stat href="/outreach?show=followup" label="Follow-ups due" n={due} dot="followup" sub="leads to follow up" attn />
       </div>
@@ -97,7 +104,9 @@ export default async function Home() {
         <section>
           <h2>Sources</h2>
           <div className="panel"><ul className="mini">
-            {byPlat.map((p) => <li key={p._id ?? "none"}><span className="l">{plat(p._id) || "Other"}</span><span className="r"><b className="num" style={{ color: "var(--text)" }}>{p.n}</b> posts · {p.leads} lead{p.leads === 1 ? "" : "s"}</span></li>)}
+            {byPlat.map((p) => { const n = leadsOf(p._id); return <li key={p._id ?? "none"} className="src-l"><span className="l">{plat(p._id) || "Other"}</span>
+              <span className="r">{n ? <a href={`/leads?platform=${enc(p._id)}`}><b>{n} lead{n === 1 ? "" : "s"}</b></a> : <b className="muted">0 leads</b>}
+                <a className="dim" href={`/posts?platform=${enc(p._id)}`} style={{ marginLeft: 10 }}>{p.n} posts</a></span></li>; })}
             <li><a href="/bids">Bid picks</a><span className="r num">{bids}</span></li>
             <li><a href="/posts">All posts kept</a><span className="r num">{posts}</span></li>
           </ul></div>

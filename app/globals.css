@@ -234,7 +234,12 @@ td .tag { white-space:normal; }
 
 /* ---------- detail pages ---------- */
 .detail { max-width:960px; }
-.back { margin:0 0 16px; } .back a { color:var(--muted); font-size:13px; text-decoration:none; } .back a:hover { color:var(--text); }
+.back { margin:0 0 18px; } .back-btn { font-size:13.5px; padding:6px 12px; }
+.btn.sm { padding:4px 10px; font-size:12.5px; white-space:nowrap; }
+td.open { width:1%; text-align:right; white-space:nowrap; }
+tr.click:hover td.open .btn { border-color:var(--text); }
+.src-l b { color:var(--text); font-weight:650; } .src-l .dim { color:var(--faint); font-size:12.5px; }
+a.stat .go, a.tile .go { font-size:12px; color:var(--link); margin-top:6px; }
 .eyebrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:13px; margin-bottom:8px; }
 .detail h1 { font-size:26px; margin:4px 0 2px; overflow-wrap:anywhere; }
 .facts-row { display:flex; flex-wrap:wrap; gap:6px 24px; margin:14px 0 0; padding:0; list-style:none; }

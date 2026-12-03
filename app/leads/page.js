@@ -17,7 +17,9 @@ export default async function Leads({ searchParams }) {
   ]).toArray();
   const count = Object.fromEntries(STAGES.map(([c]) => [c, all.filter((l) => stageOf(l) === c).length]));
   const active = ACTIVE.reduce((a, c) => a + count[c], 0);
-  const rows = all.filter((l) => (pick === "all" ? true : pick === "active" ? ACTIVE.includes(stageOf(l)) : stageOf(l) === pick));
+  const pf = sp.platform || "";
+  const rows = all.filter((l) => (pick === "all" ? true : pick === "active" ? ACTIVE.includes(stageOf(l)) : stageOf(l) === pick))
+    .filter((l) => !pf || (l.platforms || []).includes(pf));
   const title = pick === "all" ? "All rows" : pick === "active" ? "Real + Contacted + Replied" : STAGES.find(([c]) => c === pick)[1];
   return (
     <>
@@ -30,9 +32,10 @@ export default async function Leads({ searchParams }) {
         ))}
         <a className={pick === "all" ? "on" : ""} href="?stage=all" title="Every row the pipeline kept">All rows <span className="c">{all.length}</span></a>
       </nav>
-      <h2 style={{ marginTop: 0 }}>{title} <span className="muted small">({rows.length})</span></h2>
+      <h2 style={{ marginTop: 0 }}>{title}{pf && <> from {plat(pf)}</>} <span className="muted small">({rows.length})</span>
+        {pf && <a className="btn sm" style={{ marginLeft: 10 }} href={pick === "active" ? "?" : `?stage=${pick}`}>Show all platforms</a>}</h2>
       {rows.length === 0 ? <p className="muted">No lead in this stage.</p> : (
-        <div className="tbl"><table className="list"><thead><tr><th>Stage</th><th>Company</th><th>What they need</th><th>Reach-out</th><th>Found</th><th className="c-muted">Discord</th></tr></thead>
+        <div className="tbl"><table className="list"><thead><tr><th>Stage</th><th>Company</th><th>What they need</th><th>Reach-out</th><th>Found</th><th className="c-muted">Discord</th><th></th></tr></thead>
           <tbody>{rows.map((l) => {
             const m = lastMsg(l.outbound);
             const s = stageOf(l);
@@ -51,6 +54,7 @@ export default async function Leads({ searchParams }) {
                   {l.next_step && s !== "dropped" && <div className="muted tiny-text clamp1" title={l.next_step}>Next: {l.next_step}</div>}</td>
                 <td className="tiny small nowrap" data-l="Found">{day(l.first_seen || l.found)}</td>
                 <td className="tiny c-muted nowrap m-hide" data-l="Discord">{l.sent ? day(l.sent) : "–"}</td>
+                <td className="open"><a className="btn sm" href={`/leads/${enc(l._id)}`}>Open lead →</a></td>
               </RowLink>);
           })}</tbody></table></div>)}
       <p className="scrollhint">The table scrolls inside its box. The header row stays on top.</p>
