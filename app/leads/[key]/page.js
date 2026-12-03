@@ -4,6 +4,7 @@ import { plat, day, when, Tier } from "../../../lib/fmt";
 import { Facts, Back, Val, enc, dec } from "../../../lib/ui";
 import { Timeline } from "../../../lib/outreach";
 import { StageBadge, stageOf, ReachTable } from "../../../lib/stage";
+import { FollowUps } from "../../../lib/followups";
 
 export const dynamic = "force-dynamic";
 const CONTACT = ["email", "phone", "linkedin", "contact_form", "person", "role", "website"];
@@ -23,7 +24,7 @@ export default async function Lead({ params }) {
   const key = dec((await params).key);
   const d = await db();
   const [l, o] = await Promise.all([d.collection("leads").findOne({ _id: key }),
-    d.collection("outreach").findOne({ $or: [{ _id: key }, { lead_key: key }] }, { projection: { label: 1, events: 1 } })]);
+    d.collection("outreach").findOne({ $or: [{ _id: key }, { lead_key: key }] }, { projection: { label: 1, events: 1, followups: 1, inbound: 1 } })]);
   if (!l) notFound();
   const x = l.detail || {};
   const r = l.research || null;
@@ -75,7 +76,11 @@ export default async function Lead({ params }) {
       </section>
 
       <h2>Reach-out</h2>
-      <section className="card"><ReachTable rows={l.outbound} next={l.next_step} nextAt={l.next_at} /></section>
+      <section className="card"><ReachTable rows={l.outbound} replies={l.inbound || o?.inbound} next={l.next_step} nextAt={l.next_at} /></section>
+      {o && <>
+        <h2>Follow-ups <span className="muted small">({(o.followups || []).length})</span></h2>
+        <section className="card"><FollowUps items={o.followups} /></section>
+      </>}
 
       <h2>Research verdict</h2>
       <section className="card">

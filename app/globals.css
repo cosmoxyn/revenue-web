@@ -180,6 +180,12 @@ details.sec { background:var(--card); border:1px solid var(--line); border-radiu
 .timeline li:last-child { border-bottom:0; } .timeline .w { color:var(--muted); font-size:13px; min-width:130px; }
 .timeline .k { min-width:170px; font-weight:500; } .timeline .d { color:var(--muted); font-size:13px; flex:1 1 240px; min-width:0; overflow-wrap:anywhere; }
 .timeline li.next { border-top:1px dashed var(--line); } .timeline li.next .k { color:var(--link); }
+/* exact mail text (Show email) + the row under a message */
+tr.has-more td { border-bottom:0; padding-bottom:4px; }
+tr.more td { padding-top:0; }
+details.mailbox > summary { font-size:13px; color:var(--link); }
+.mailtext { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--head); border:1px solid var(--line2); border-radius:8px;
+  padding:10px 12px; font-size:13.5px; line-height:1.55; color:var(--text); max-width:78ch; margin-top:4px; }
 button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:8px; padding:5px 12px; cursor:pointer; }
 
 /* ---------- login ---------- */
@@ -207,6 +213,7 @@ button { font:inherit; border:1px solid var(--line); background:var(--card); col
   .list td { display:block; border:0; padding:0; flex:1 1 100%; max-width:none !important; min-width:0 !important; }
   .list td.tiny { flex:0 0 auto; } .list td.title { flex:1 1 70%; }
   .list td:empty { display:none; }
+  .list tr.has-more { border-bottom:0; padding-bottom:4px; } .list tr.more { padding-top:0; }
   .list td { overflow-wrap:anywhere; }
   .list td[data-l]::before { content:attr(data-l) ": "; color:var(--faint); font-size:12px; }
   .ell { max-width:100%; }

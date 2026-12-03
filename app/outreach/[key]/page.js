@@ -5,6 +5,7 @@ import MailFrame from "../../../lib/MailFrame";
 import { Back, Val, Linky, dec, href, short } from "../../../lib/ui";
 import { outreachLocked, Locked, channels, route, personText, EmailStatus, mailHtml, LiTag, istTime, CaseStudy, Label, Timeline } from "../../../lib/outreach";
 import { StageBadge, ReachTable } from "../../../lib/stage";
+import { FollowUps } from "../../../lib/followups";
 import { enc } from "../../../lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,10 @@ export default async function OutreachLead({ params }) {
       {o.hold && <p className="note warn"><b>Held:</b> {o.hold}</p>}
 
       <h2>Messages</h2>
-      <section className="card"><ReachTable rows={o.outbound} next={o.next_step || o.label?.next} nextAt={o.next_at || o.label?.next_at} /></section>
+      <section className="card"><ReachTable rows={o.outbound} replies={o.inbound} next={o.next_step || o.label?.next} nextAt={o.next_at || o.label?.next_at} /></section>
+
+      <h2>Follow-ups <span className="muted small">({(o.followups || []).length})</span></h2>
+      <section className="card"><FollowUps items={o.followups} /></section>
 
       <h2>Timeline <span className="muted small">({(o.events || []).length})</span></h2>
       <section className="card"><Timeline events={o.events} label={o.label} /></section>
