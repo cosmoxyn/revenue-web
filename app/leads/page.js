@@ -35,7 +35,8 @@ export default async function Leads({ searchParams }) {
   const q = (o) => { const p = { stage, ...f, ...o }; const s = Object.entries(p).filter(([k, v]) => v && !(k === "stage" && v === "real")).map(([k, v]) => `${k}=${enc(v)}`).join("&"); return s ? `?${s}` : "?"; };
   const n = (skip, test) => allL.filter((l) => pass(l, skip) && test(l)).length;
   const plats = [...new Set(allL.flatMap((l) => l.platforms || []))].sort();
-  const days = [...new Set(allL.map((l) => l.fday).filter(Boolean))].sort().reverse().slice(0, 14);
+  // owner 7 Dec: list only days that have leads in THIS tab + filters (a "0" day was confusing); keep the picked day
+  const days = [...new Set(allL.filter((l) => pass(l, "found")).map((l) => l.fday).filter(Boolean).concat(f.found ? [f.found] : []))].sort().reverse().slice(0, 21);
   const stageName = GROUPS.find((g) => g[0] === stage)?.[1] || STAGES.find(([c]) => c === stage)?.[1] || "All leads";
   return (
     <>
