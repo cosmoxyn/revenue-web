@@ -353,3 +353,85 @@ button { font:inherit; border:1px solid var(--line); background:var(--card); col
   .card .tbl { margin:-4px -14px 0; }
   .login { margin-top:6vh; padding:24px 20px 20px; }
 }
+
+/* Owner 7 Dec: Leads filters */
+.filters { display:flex; flex-direction:column; gap:6px; margin:10px 0 6px; }
+.frow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.flab { font-size:12px; color:var(--muted); width:72px; text-transform:uppercase; letter-spacing:.04em; }
+.frow a { border:1px solid var(--line); border-radius:99px; padding:3px 10px; font-size:13px; color:var(--text); text-decoration:none; background:var(--card); }
+.frow a.on { background:var(--text); color:var(--bg); border-color:var(--text); }
+.frow a .c { color:var(--muted); margin-left:4px; font-size:12px; } .frow a.on .c { color:var(--bg); opacity:.8; }
+.nextbar { background:var(--card); border:2px solid var(--text); border-radius:var(--radius); padding:12px 16px; margin:14px 0 4px; }
+.nextbar .k { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; } .nextbar .v { font-size:17px; font-weight:650; }
+
+/* Owner 7 Dec: clean dashboard */
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-top:6px; }
+.kpi { display:flex; flex-direction:column; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; text-decoration:none; color:var(--text); transition:border-color .15s; }
+.kpi:hover { border-color:var(--text); }
+.kpi .kl { font-size:13px; color:var(--muted); font-weight:500; } .kpi .kn { font-size:38px; font-weight:700; letter-spacing:-.03em; line-height:1.05; }
+.kpi .ks { font-size:12px; color:var(--faint); } .kpi.attn .kn { color:var(--accent); } .kpi.good .kn { color:#1f8a4c; }
+.grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; }
+.mini li a.l { color:var(--text); text-decoration:none; } .mini li a.l:hover { text-decoration:underline; }
+.hbar { display:grid; grid-template-columns:140px 1fr 40px; gap:10px; align-items:center; padding:5px 0; color:var(--text); text-decoration:none; }
+.hbar .ht { height:10px; background:var(--sunk); border-radius:99px; overflow:hidden; } .hbar .hf { display:block; height:100%; background:var(--accent); border-radius:99px; }
+.hbar .hv { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+.tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--line); margin:8px 0 12px; }
+.tabs a { padding:8px 12px; color:var(--muted); text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; font-size:14px; }
+.tabs a.on { color:var(--text); border-bottom-color:var(--accent); font-weight:600; } .tabs a .c { font-size:12px; color:var(--faint); margin-left:4px; }
+.toolbar { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:0 0 12px; }
+.toolbar label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+.toolbar select { font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); min-width:170px; }
+.contacts td, .contacts th { padding:10px 14px; } .contacts { border:0; }
+.tag.info { background:var(--accent-soft); color:var(--link); }
+
+/* Owner 7 Dec: progress tracker */
+.ptrack { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px 12px; margin:14px 0 6px; }
+.ptrack ol { list-style:none; display:flex; margin:0; padding:0; overflow-x:auto; }
+.ptrack li { flex:1; min-width:84px; position:relative; text-align:center; font-size:12px; color:var(--faint); }
+.ptrack li::before { content:""; position:absolute; top:13px; left:-50%; width:100%; height:3px; background:var(--line); z-index:0; }
+.ptrack li:first-child::before { display:none; }
+.ptrack li.done::before, .ptrack li.here::before, .ptrack li.bad::before, .ptrack li.warn::before, .ptrack li.info::before { background:var(--text); }
+.pdot { position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%;
+  background:var(--card); border:2px solid var(--line); font-weight:600; font-size:12px; color:var(--faint); }
+.ptrack li.done .pdot { background:var(--text); border-color:var(--text); color:var(--bg); }
+.ptrack li.here .pdot { border-color:var(--accent); color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+.ptrack li.bad .pdot { background:#c62f2f; border-color:#c62f2f; color:#fff; } .ptrack li.warn .pdot { background:#c98a00; border-color:#c98a00; color:#fff; }
+.ptrack li.info .pdot { background:var(--accent); border-color:var(--accent); color:#fff; }
+.ptrack .pl { display:block; margin-top:6px; line-height:1.25; } .ptrack li.done .pl, .ptrack li.here .pl, .ptrack li.bad .pl, .ptrack li.warn .pl, .ptrack li.info .pl { color:var(--text); font-weight:600; }
+.pnext { margin-top:12px; padding-top:10px; border-top:1px solid var(--line2); font-size:14px; }
+.pdots { display:inline-flex; gap:3px; vertical-align:middle; } .pd { width:7px; height:7px; border-radius:50%; background:var(--line); }
+.pd.done { background:var(--text); } .pd.here { background:var(--accent); } .pd.bad { background:#c62f2f; } .pd.warn { background:#c98a00; } .pd.info { background:var(--accent); }
+
+/* tracker demo */
+.demo-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:14px 0; }
+.demo-card h3 { margin:0 0 12px; font-size:16px; }
+.dt { list-style:none; display:flex; margin:0; padding:0; overflow-x:auto; }
+.dt li { flex:1; min-width:78px; position:relative; text-align:center; font-size:12px; color:var(--faint); }
+.dt li::before { content:""; position:absolute; top:13px; left:-50%; width:100%; height:3px; background:var(--line); }
+.dt li:first-child::before { display:none; } .dt li.done::before, .dt li.here::before, .dt li.bad::before, .dt li.good::before, .dt li.info::before, .dt li.grey::before { background:var(--text); }
+.dt li.skip::before { background:repeating-linear-gradient(90deg,var(--text) 0 4px,transparent 4px 8px); }
+.dd { position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:var(--card); border:2px solid var(--line); font-weight:600; font-size:12px; }
+.dt li.done .dd { background:var(--text); border-color:var(--text); color:var(--bg); } .dt li.here .dd { border-color:var(--accent); color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+.dt li.skip .dd { border-style:dashed; border-color:var(--faint); color:var(--faint); } .dt li.bad .dd { background:#c62f2f; border-color:#c62f2f; color:#fff; }
+.dt li.good .dd { background:#1f8a4c; border-color:#1f8a4c; color:#fff; } .dt li.info .dd { background:var(--accent); border-color:var(--accent); color:#fff; } .dt li.grey .dd { background:var(--faint); border-color:var(--faint); color:#fff; }
+.dl { display:block; margin-top:6px; line-height:1.25; } .dt li.done .dl, .dt li.here .dl, .dt li.bad .dl, .dt li.good .dl, .dt li.info .dl, .dt li.grey .dl { color:var(--text); font-weight:600; }
+.dt.sm li { min-width:70px; } .dt.sm li::before { top:7px; height:2px; } .dt.sm .dd { width:16px; height:16px; font-size:9px; } .dt.sm .dl { margin-top:3px; font-size:11px; font-weight:500 !important; }
+.lanes { margin-top:12px; padding-top:10px; border-top:1px solid var(--line2); display:flex; flex-direction:column; gap:10px; }
+.lane { display:grid; grid-template-columns:80px 1fr; align-items:start; } .ln { font-size:12px; font-weight:600; color:var(--muted); padding-top:1px; }
+.badges { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+.dn { display:block; font-size:11px; color:var(--muted); margin-top:2px; line-height:1.25; }
+/* tracker: bigger and bolder (owner 7 Dec) */
+.ptrack li { min-width:110px; font-size:13px; } .ptrack .pdot { width:32px; height:32px; font-size:13px; } .ptrack li::before { top:15px; height:4px; }
+.ptrack .pl { font-size:14px; margin-top:8px; }
+.ptrack .pn { display:block; margin-top:4px; font-size:12.5px; font-weight:700; color:var(--text); line-height:1.3; padding:0 4px; }
+.ptrack li.good .pdot { background:#1f8a4c; border-color:#1f8a4c; color:#fff; } .ptrack li.grey .pdot { background:var(--faint); border-color:var(--faint); color:#fff; }
+.ptrack li.good::before, .ptrack li.grey::before { background:var(--text); }
+.pd.good { background:#1f8a4c; } .pd.grey { background:var(--faint); }
+.ptrack .pn.fu { color:var(--accent); }
+
+/* Owner 7 Dec: no sideways scroll bar at the bottom of a tall box: tables fit the page width and the page scrolls */
+.tbl { max-height:none; overflow-x:auto; overflow-y:visible; }
+.tbl table, .tbl table.list { min-width:0; table-layout:auto; }
+.tbl td, .tbl th { overflow-wrap:anywhere; }
+.tbl td.nowrap, .tbl td .nowrap { white-space:normal; }
+.tbl thead th { position:static; }

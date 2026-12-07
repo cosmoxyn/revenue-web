@@ -2,9 +2,11 @@ import { notFound } from "next/navigation";
 import { db } from "../../../lib/db";
 import { plat, day, when, Tier, txt } from "../../../lib/fmt";
 import { Facts, Points, Val, Back, enc, dec } from "../../../lib/ui";
+import { buildSummary, Summary } from "../../../lib/summary";
 
 export const dynamic = "force-dynamic";
 
+// Owner 7 Dec: the post first and complete, the link to the original, our decision in one line, the rest folded.
 export default async function Post({ params }) {
   const id = dec((await params).id);
   const d = await db();
@@ -13,72 +15,67 @@ export default async function Post({ params }) {
   const x = p.detail || {};
   const c = x.client || {};
   const lead = p.company_key ? await d.collection("leads").findOne({ _id: p.company_key }) : null;
+  const out = lead ? await d.collection("outreach").findOne({ $or: [{ _id: lead._id }, { lead_key: lead._id }] }, { projection: { events: 1 } }) : null;
+  const url = x.url || p.url;
   const known = (v) => v && !/^(unknown|none|n\/a|null)$/i.test(String(v).trim());
-  const meta = [p.budget, c.country?.split(",")[0], c.spend && `spent ${c.spend}`, c.hire_rate && `${c.hire_rate}% hire rate`,
-    x.competition && `${String(x.competition).replace(/\s*quotes?$/, "")} freelancers applied`].filter(Boolean);
-  const clientLine = [c.name, c.country, c.jobs_posted && `${c.jobs_posted} posts`, c.rating && `rating ${c.rating}`,
-    c.reviews && `${c.reviews} reviews`, c.payment_verified && `payment verified: ${c.payment_verified}`].filter(Boolean).join(" · ");
+  const client = [c.name, c.country?.split(",")[0], c.spend && `spent ${c.spend}`, c.hire_rate && `${c.hire_rate}% hire rate`,
+    c.payment_verified && `payment verified: ${c.payment_verified}`].filter(Boolean).join(" · ");
   const inPost = Object.entries(x.leads || {}).concat(Object.entries(x.post_contact || {}).filter(([, v]) => v && typeof v !== "object"));
-  let status = "Not sent to Discord";
-  if (lead?.needs_human) status = `Held for a check: ${String(lead.needs_human).slice(0, 160)}`;
-  else if (lead?.sent) status = `Lead sent to Discord ${when(lead.sent)}`;
-  else if (p.bid_pick) status = p.bid_sent ? "Bid pick · sent to Discord" : "Bid pick · not sent yet";
+  const decision = p.is_lead && p.company_key ? { cls: "info", t: "Lead", why: lead?.stage_text || p.stage_text }
+    : p.bid_pick ? { cls: "info", t: "Bid", why: "Good project without a contact: the team bids on the platform." }
+    : x.reject_reason ? { cls: "warn", t: "Dropped", why: x.reject_reason }
+    : { cls: "", t: p.stage_text || "Not a lead", why: "" };
   return (
     <div className="detail">
       <Back to="/posts" label="Posts" />
       <div className="eyebrow">
-        <span className={`pl ${p.platform}`}>{plat(p.platform).toUpperCase()} POST</span>
-        <span>· Fit with our work {p.fit || "–"}/10</span>
+        <span className={`pl ${p.platform}`}>{plat(p.platform).toUpperCase()}</span>
         {p.posted && <span>· Posted {day(p.posted)}</span>}
         {p.found && <span>· Found {when(p.found)}</span>}
       </div>
       <h1>{p.title}</h1>
-      <div className="meta">{meta.map((m, i) => <span key={i}>{i ? "  ·  " : ""}{i === 0 && p.budget ? <b>{m}</b> : m}</span>)}</div>
-      <div className="actions">{(x.url || p.url) && <a className="btn primary" href={x.url || p.url} target="_blank" rel="noreferrer">View post on {plat(p.platform)} ↗</a>}
-        {p.is_lead && p.company_key && <a className="btn" href={`/leads/${enc(p.company_key)}`}>Open the lead</a>}</div>
+      <ul className="facts-row">
+        <li><span className="k">Budget</span><span className="v">{p.budget || <span className="muted">Not given</span>}</span></li>
+        <li><span className="k">Client</span><span className="v">{client || <span className="muted">Not shown</span>}</span></li>
+        {x.competition && <li><span className="k">Applied</span><span className="v">{String(x.competition).replace(/\s*quotes?$/, "")}</span></li>}
+      </ul>
 
-      <section className="card"><table className="kv"><tbody>
-        <tr><td>Result</td><td><span className={`tag st-${p.stage}`}>{p.stage_text || "—"}</span></td></tr>
-        {p.company && <tr><td>Company</td><td>{p.is_lead ? <a href={`/leads/${enc(p.company_key)}`}>{p.company} — open the lead →</a> : p.company}
-          {lead && <> <Tier t={lead.tier_override || lead.tier} /></>}</td></tr>}
-        
-        {p.summary && <tr><td>What they need</td><td>{p.summary}</td></tr>}
-        <tr><td>Budget</td><td>{p.budget || "—"}</td></tr>
-        <tr><td>Client on {plat(p.platform)}</td><td>{clientLine || "—"}</td></tr>
-        {[x.service, x.industry, x.problem_types].some(known) && <tr><td>Kind of work</td><td>{[x.service, x.industry, x.problem_types].filter(known).map((v) => txt(v).replace(/_/g, " ")).join(" · ")}</td></tr>}
-        {x.skills && <tr><td>Skills</td><td className="small">{txt(x.skills)}</td></tr>}
-        {lead?.stage && <tr><td>Lead stage</td><td><span className={`stg ${lead.stage}`}>{lead.stage_text}</span></td></tr>}
-        <tr><td className="c-muted">Discord</td><td className="c-muted">{status}</td></tr>
-      </tbody></table></section>
+      <div className="actions">
+        {url ? <a className="btn primary" href={url} target="_blank" rel="noreferrer">Open the original post on {plat(p.platform)} ↗</a>
+          : <span className="btn" aria-disabled="true" style={{ opacity: 0.6 }}>No link to the original post</span>}
+        {p.is_lead && p.company_key && <a className="btn" href={`/leads/${enc(p.company_key)}`}>Open the lead →</a>}
+      </div>
 
-      {x.reject_reason && <p className="note warn">Dropped: {x.reject_reason}</p>}
+      <p className={`note ${decision.cls}`} style={{ marginTop: 16 }}><b>{decision.t}.</b> {decision.why}
+        {lead && <> <Tier t={lead.tier_override || lead.tier} /></>}</p>
 
-      <h2>Post text</h2>
-      <section className="card">{x.description ? <div className="desc">{x.description}</div>
-        : <p className="muted">{p.detail ? "The source gave no full text for this post (only the summary above)." : "Full text not copied yet (next copy from the Mac)."}</p>}</section>
+      {lead && <><h2>Summary</h2><Summary s={buildSummary({ lead, outreach: out, platform: plat(p.platform) })} /></>}
 
-      <h2>Our scores</h2>
-      <section className="card two">
-        <div><b className="small-h">Fit with our work: {x.rel || p.fit || "0"}/10</b> <span className="muted small">(needs 6+)</span><Points lines={x.rel_points} empty="No points" /></div>
-        <div><b className="small-h">Reach (from the post only): {x.info || "0"}/10</b><Points lines={x.info_points} empty="No contact details in the post" /></div>
-        <div><b className="small-h">New score: {p.v2_score ?? "–"} <span className="pill">test mode</span></b> {p.v2_gate && <span className="muted">({p.v2_gate})</span>}
-          {p.v2_parts && <div className="muted small">{p.v2_parts}</div>}</div>
-        <div><b className="small-h">Our matching case studies</b><div className="small">{txt(x.case_studies) || "none"}</div>
-          {x.why && <div className="small"><b>Why:</b> {x.why}</div>}
-          {x.flags?.length > 0 && <div className="small warn">Red flags: {x.flags.map(txt).join("; ")}</div>}</div>
+      <h2>The post</h2>
+      <section className="card">
+        {x.description ? <div className="desc">{x.description}</div>
+          : <><p className="muted" style={{ marginTop: 0 }}>The full text of this post is no longer stored (Upwork posts are kept 30 days). Our summary:</p>
+            <div className="desc">{p.summary || "—"}</div></>}
       </section>
-
-      <h2>Who posted it — identify notes</h2>
-      <section className="card">{x.identify_notes ? <><div className="desc">{x.identify_notes}</div><p className="muted small">Checked {when(x.identified_at)}</p></>
-        : <p className="muted">{["not_fit", "dropped", "new"].includes(p.stage) ? "The agent does not identify posts that do not fit our work." : "The agent did not check this post yet."}</p>}</section>
-
-      <h2>Facts and proof ({x.evidence?.length || 0})</h2>
-      <section className="card"><Facts ev={x.evidence} /></section>
+      {x.description && p.summary && <p className="muted small">Our one-line summary: {p.summary}</p>}
 
       {inPost.length > 0 && <>
         <h2>Contact details in the post</h2>
         <section className="card">{inPost.map(([k, v]) => <div key={k}><b>{k}</b>: <Val field={k} value={txt(v)} /></div>)}</section>
       </>}
+
+      <details className="sec">
+        <summary>Details: kind of work, scores, who posted it, facts</summary>
+        <table className="kv"><tbody>
+          {[x.service, x.industry, x.problem_types].some(known) && <tr><td>Kind of work</td><td>{[x.service, x.industry, x.problem_types].filter(known).map((v) => txt(v).replace(/_/g, " ")).join(" · ")}</td></tr>}
+          {x.skills && <tr><td>Skills</td><td className="small">{txt(x.skills)}</td></tr>}
+          <tr><td>Fit with our work</td><td>{x.rel || p.fit || "0"}/10 <span className="muted small">(needs 6+)</span><Points lines={x.rel_points} empty="" /></td></tr>
+          <tr><td>Matching case studies</td><td className="small">{txt(x.case_studies) || "none"}{x.why && <div><b>Why:</b> {x.why}</div>}</td></tr>
+          {x.flags?.length > 0 && <tr><td>Red flags</td><td className="small warn">{x.flags.map(txt).join("; ")}</td></tr>}
+          {x.identify_notes && <tr><td>Who posted it</td><td className="small"><div className="desc">{x.identify_notes}</div><span className="muted">Checked {when(x.identified_at)}</span></td></tr>}
+        </tbody></table>
+        {x.evidence?.length > 0 && <><h3 className="small-h" style={{ marginTop: 12 }}>Facts and proof ({x.evidence.length})</h3><Facts ev={x.evidence} /></>}
+      </details>
     </div>
   );
 }

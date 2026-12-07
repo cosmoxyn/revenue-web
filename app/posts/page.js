@@ -1,5 +1,5 @@
 import { db } from "../../lib/db";
-import { plat, day, PlatTag, Filters } from "../../lib/fmt";
+import { plat, day, PlatTag } from "../../lib/fmt";
 import RowLink from "../../lib/RowLink";
 import { enc } from "../../lib/ui";
 
@@ -22,11 +22,11 @@ export default async function Posts({ searchParams }) {
       {page < pages ? <a href={link(page + 1)}>Older →</a> : <span className="muted">Older →</span>}</p>);
   return (
     <>
-      <h1>Posts <span className="count">({total})</span></h1>
-      <p className="intro">All posts the pipeline kept, newest first, 100 per page. Click a row to see the full post text, client facts and scores.</p>
-      <Filters cur={p ? `platform=${p}` : "all"} items={[["all", "All"], ...plats.filter(Boolean).sort().map((x) => [`platform=${x}`, plat(x)])]} />
+      <div className="pagehead"><div><h1>Posts <span className="count">({total})</span></h1>
+        <p className="intro">Every job post we read, newest first. Click a post to read it in full and see what we decided.</p></div></div>
+      <nav className="tabs"><a className={!p ? "on" : ""} href="?">All sites</a>{plats.filter(Boolean).sort().map((x) => <a key={x} className={p === x ? "on" : ""} href={`?platform=${x}`}>{plat(x)}</a>)}</nav>
       <Pager />
-      <div className="tbl"><table className="list"><thead><tr><th>Post</th><th>Budget</th><th>Platform</th><th>Posted</th><th>Stage</th><th>New score <span className="pill">test</span></th></tr></thead>
+      <div className="tbl"><table className="list"><thead><tr><th>Post</th><th>Budget</th><th>Site</th><th>Posted</th><th>What we decided</th></tr></thead>
         <tbody>{rows.map((r) => (
           <RowLink key={r._id} href={`/posts/${enc(r._id)}`}>
             <td className="title"><a className="t" href={`/posts/${enc(r._id)}`}>{r.title}</a><div className="muted small clamp2" title={r.summary}>{r.summary}</div></td>
@@ -34,7 +34,6 @@ export default async function Posts({ searchParams }) {
             <td className="tiny"><PlatTag p={r.platform} /></td>
             <td className="small tiny">{day(r.posted)}</td>
             <td className="small tiny">{r.stage_text && <span className={`tag st-${r.stage}`}>{r.stage_text}</span>}</td>
-            <td className="small tiny">{r.v2_score ?? "–"} {r.v2_gate ? <span className="muted">({r.v2_gate})</span> : null}</td>
           </RowLink>))}</tbody></table></div>
       <Pager />
     </>

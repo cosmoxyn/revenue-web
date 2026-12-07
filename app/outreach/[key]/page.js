@@ -6,6 +6,7 @@ import { Back, Val, Linky, dec, href, short } from "../../../lib/ui";
 import { outreachLocked, Locked, channels, route, personText, EmailStatus, mailHtml, LiTag, istTime, CaseStudy, Label, Timeline } from "../../../lib/outreach";
 import { StageBadge, ReachTable } from "../../../lib/stage";
 import { FollowUps } from "../../../lib/followups";
+import { progressOf, Progress } from "../../../lib/progress";
 import { enc } from "../../../lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -22,17 +23,17 @@ export default async function OutreachLead({ params }) {
       <Back to="/outreach" label="Outreach" />
       <div className="eyebrow">{o.stage && <StageBadge s={o.stage} />}<span>{channels(o).join(" · ")}</span><span>· Email: <EmailStatus o={o} /></span>{o.linkedin?.length > 0 && <span>· LinkedIn: <LiTag state={o.linkedin_state} /></span>}</div>
       <h1>{o.company}</h1>
-      <p style={{ margin: "4px 0 0" }}><Label l={o.label} why /></p>
-      {o.lead_key && <div className="actions"><a className="btn" href={`/leads/${enc(o.lead_key)}`}>Open the lead (post, research, contacts)</a></div>}
+      <Progress p={progressOf({ lead: { stage: o.stage, research: { to: o.to }, outbound: o.outbound }, outreach: o })} next={o.next_step || o.label?.next || ""} />
+      {o.lead_key && <div className="actions"><a className="btn primary" href={`/leads/${enc(o.lead_key)}`}>Open the lead (their post, research, contacts)</a></div>}
       {o.hold && <p className="note warn"><b>Held:</b> {o.hold}</p>}
 
-      <h2>Messages</h2>
+      <h2>Messages we sent</h2>
       <section className="card"><ReachTable rows={o.outbound} replies={o.inbound} next={o.next_step || o.label?.next} nextAt={o.next_at || o.label?.next_at} /></section>
 
       <h2>Follow-ups <span className="muted small">({(o.followups || []).length})</span></h2>
       <section className="card"><FollowUps items={o.followups} /></section>
 
-      <h2>Timeline <span className="muted small">({(o.events || []).length})</span></h2>
+      <h2>Everything that happened <span className="muted small">({(o.events || []).length})</span></h2>
       <section className="card"><Timeline events={o.events} label={o.label} /></section>
 
       <section className="card"><table className="kv"><tbody>
@@ -40,19 +41,19 @@ export default async function OutreachLead({ params }) {
           {p?.source_url && <div className="muted small">Source: <a href={href(p.source_url) || p.source_url} target="_blank" rel="noreferrer">{short(p.source_url)}</a></div>}</td></tr>
         {o.to && <tr><td>Email to</td><td><Val field="email" value={o.to} /> <span className="muted small">({route(o.route)})</span>
           {o.to_source && <div className="muted small">Where we found it: {href(o.to_source) ? <a href={href(o.to_source)} target="_blank" rel="noreferrer">{short(o.to_source)}</a> : o.to_source}</div>}</td></tr>}
-        {o.confidence && <tr><td>Confidence</td><td>{txt(o.confidence)}{o.check && <span className="muted"> · check: {txt(o.check)}</span>}</td></tr>}
+        {o.confidence && <tr><td>How sure we are</td><td>{txt(o.confidence)}{o.check && <span className="muted"> · check: {txt(o.check)}</span>}</td></tr>}
         {o.case_study && <tr><td>Case study used</td><td className="small"><CaseStudy cs={o.case_study} /></td></tr>}
         {o.flags?.length > 0 && <tr><td>Notes and flags</td><td className="small">{o.flags.map((f, i) => <div key={i}>• <Linky text={txt(f)} /></div>)}</td></tr>}
       </tbody></table></section>
 
-      <h2>Mail log <span className="muted small">({o.sent?.length || 0} rows, as written by the send script)</span></h2>
+      <details className="sec"><summary>Send log ({o.sent?.length || 0} rows, written by the send script)</summary>
       <div className="tbl short">{o.sent?.length ? <table className="list"><thead><tr><th>When</th><th>Type</th><th>To</th><th>Subject</th><th>Result</th></tr></thead>
         <tbody>{o.sent.map((s, i) => <tr key={i}><td className="small nowrap">{ist(s.time)}</td><td className="small">{s.kind === "reply" ? "Reply" : "First mail"}</td><td className="small">{s.to}{s.to_type && <span className="muted"> ({s.to_type})</span>}</td><td className="small">{s.subject}</td>
           <td className="small">{s.result === "sent" ? <span className="tag ok">sent</span> : <span className="tag bad" title={s.result}>{String(s.result).slice(0, 60)}</span>}</td></tr>)}</tbody></table>
-        : <p className="muted" style={{ padding: "8px 12px", margin: 0 }}>No mail sent to this lead yet.</p>}</div>
+        : <p className="muted" style={{ padding: "8px 12px", margin: 0 }}>No mail sent to this lead yet.</p>}</div></details>
 
       {o.subject && <>
-        <h2>{o.emailed || o.email_status === "sent" ? "Email as sent" : "Email draft"}</h2>
+        <h2>{o.emailed || o.email_status === "sent" ? "The email we sent" : "Email draft"}</h2>
         <section className="card">
           <div className="small"><b>Subject:</b> {o.subject}</div>
           {o.to && <div className="small muted">To: {o.to}</div>}
@@ -61,7 +62,7 @@ export default async function OutreachLead({ params }) {
         </section>
       </>}
 
-      <h2>LinkedIn log <span className="muted small">({o.linkedin?.length || 0})</span></h2>
+      <h2>LinkedIn <span className="muted small">({o.linkedin?.length || 0})</span></h2>
       <div className="tbl short">{o.linkedin?.length ? <table className="list"><thead><tr><th>When</th><th>Person</th><th>Status</th><th>Note</th><th>Account</th></tr></thead>
         <tbody>{o.linkedin.map((r, i) => <tr key={i}><td className="small nowrap">{ist(r.time)}</td><td className="small">{r.person}</td>
           <td><LiTag state={r.state} /></td><td className="small muted">{r.result}</td><td className="small muted">{r.account}</td></tr>)}</tbody></table>
